@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PhaseCheck — Checker</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0c0c0b;
+    --surface: #151513;
+    --border: #252520;
+    --text: #f0ede8;
+    --muted: #6b6860;
+    --faint: #1e1d1b;
+    --green: #22c55e;
+    --green-glow: #22c55e55;
+    --green-dim: #14532d22;
+    --red: #ef4444;
+    --red-glow: #ef444455;
+    --red-dim: #7f1d1d22;
+    --idle: #3a3835;
+  }
+  body {
+    font-family: 'Syne', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 20px;
+    user-select: none;
+  }
+  .back {
+    position: fixed;
+    top: 20px; left: 20px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    text-decoration: none;
+    letter-spacing: 0.1em;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .back:hover { color: var(--text); }
+
+  .tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--green);
+    margin-bottom: 12px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .tag-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 8px var(--green);
+  }
+
+  h1 {
+    font-size: 48px;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    margin-bottom: 8px;
+    text-align: center;
+  }
+  .sub {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 40px;
+    text-align: center;
+    font-weight: 300;
+  }
+
+  /* LAMP — the big indicator */
+  .lamp-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 32px;
+  }
+  .lamp-glow {
+    position: absolute;
+    width: 200px; height: 200px;
+    border-radius: 50%;
+    background: transparent;
+    transition: background 0.4s, box-shadow 0.4s;
+    pointer-events: none;
+  }
+  .lamp {
+    width: 140px; height: 140px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    background: var(--surface);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    z-index: 1;
+    transition: border-color 0.4s, background 0.4s;
+  }
+  .lamp-icon { font-size: 36px; margin-bottom: 4px; }
+  .lamp-text {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+    transition: color 0.3s;
+  }
+
+  /* States */
+  .lamp.pass {
+    border-color: var(--green);
+    background: var(--green-dim);
+  }
+  .lamp.pass .lamp-text { color: var(--green); }
+  .lamp-glow.pass {
+    background: radial-gradient(circle, var(--green-glow) 0%, transparent 70%);
+    animation: lamp-pulse 1.5s ease-in-out infinite;
+  }
+  .lamp.fail {
+    border-color: var(--red);
+    background: var(--red-dim);
+  }
+  .lamp.fail .lamp-text { color: var(--red); }
+  .lamp-glow.fail {
+    background: radial-gradient(circle, var(--red-glow) 0%, transparent 70%);
+    animation: lamp-pulse 0.8s ease-in-out infinite;
+  }
+  @keyframes lamp-pulse {
+    0%,100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(1.1); }
+  }
+
+  /* Result label */
+  .result-label {
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    margin-bottom: 6px;
+    text-align: center;
+    height: 36px;
+    transition: color 0.3s;
+  }
+  .result-label.pass { color: var(--green); }
+  .result-label.fail { color: var(--red); }
+  .result-label.idle { color: var(--muted); }
+
+  .result-desc {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+    text-align: center;
+    font-weight: 300;
+    margin-bottom: 32px;
+    min-height: 18px;
+  }
+
+  /* Waveform */
+  .wave-wrap {
+    width: 100%;
+    max-width: 380px;
+    margin-bottom: 20px;
+  }
+  .wave-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.12em;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+  }
+  canvas {
+    width: 100%;
+    height: 80px;
+    display: block;
+    border-radius: 10px;
+    background: var(--faint);
+  }
+
+  /* Stats */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    background: var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    width: 100%;
+    max-width: 380px;
+    margin-bottom: 24px;
+  }
+  .stat {
+    background: var(--surface);
+    padding: 14px 0;
+    text-align: center;
+  }
+  .stat-val {
+    font-family: 'DM Mono', monospace;
+    font-size: 15px;
+    color: var(--text);
+  }
+  .stat-key {
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 3px;
+    letter-spacing: 0.05em;
+  }
+
+  /* DB bar */
+  .db-bar-wrap {
+    width: 100%;
+    max-width: 380px;
+    margin-bottom: 24px;
+  }
+  .db-bar-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 8px;
+  }
+  .db-bar-label { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--muted); }
+  .db-bar-val { font-family: 'DM Mono', monospace; font-size: 14px; color: var(--text); }
+  .db-track {
+    height: 5px;
+    background: var(--faint);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .db-fill {
+    height: 100%;
+    border-radius: 99px;
+    width: 0%;
+    transition: width 0.08s ease-out, background 0.3s;
+    background: var(--muted);
+  }
+
+  /* Button */
+  .btn {
+    width: 100%;
+    max-width: 380px;
+    padding: 16px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    transition: border-color 0.2s, transform 0.1s;
+    letter-spacing: -0.01em;
+  }
+  .btn:hover { border-color: var(--green); }
+  .btn:active { transform: scale(0.98); }
+  .btn.listening {
+    border-color: var(--green);
+    background: var(--green-dim);
+  }
+  .btn-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--muted);
+    transition: background 0.3s;
+  }
+  .btn.listening .btn-dot {
+    background: var(--green);
+    box-shadow: 0 0 8px var(--green);
+    animation: blink 1s ease-in-out infinite;
+  }
+  @keyframes blink {
+    0%,100% { opacity: 1; }
+    50% { opacity: 0.2; }
+  }
+
+  /* History */
+  .history-wrap {
+    width: 100%;
+    max-width: 380px;
+    margin-top: 20px;
+  }
+  .history-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.12em;
+    margin-bottom: 8px;
+  }
+  .history-dots {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .hdot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: var(--faint);
+    border: 1px solid var(--border);
+    transition: all 0.2s;
+  }
+  .hdot.pass { background: var(--green); border-color: var(--green); box-shadow: 0 0 6px var(--green); }
+  .hdot.fail { background: var(--red); border-color: var(--red); box-shadow: 0 0 6px var(--red); }
+</style>
+</head>
+<body>
+
+<a href="/" class="back">← back</a>
+
+<div class="tag"><div class="tag-dot"></div>HP 02 — Checker</div>
+<h1>Phase Detect</h1>
+<p class="sub">Microphone listens for click signal from HP 01</p>
+
+<!-- LAMP -->
+<div class="lamp-wrap">
+  <div class="lamp-glow" id="lampGlow"></div>
+  <div class="lamp" id="lamp">
+    <div class="lamp-icon" id="lampIcon">💡</div>
+    <div class="lamp-text" id="lampText">idle</div>
+  </div>
+</div>
+
+<div class="result-label idle" id="resultLabel">Waiting...</div>
+<div class="result-desc" id="resultDesc">Start mic then fire click from HP 01</div>
+
+<!-- Waveform -->
+<div class="wave-wrap">
+  <div class="wave-label">
+    <span>Waveform</span>
+    <span id="waveStatus">—</span>
+  </div>
+  <canvas id="waveCanvas" width="380" height="80"></canvas>
+</div>
+
+<!-- dB bar -->
+<div class="db-bar-wrap">
+  <div class="db-bar-row">
+    <span class="db-bar-label">Level</span>
+    <span class="db-bar-val" id="dbDisplay">— dBFS</span>
+  </div>
+  <div class="db-track">
+    <div class="db-fill" id="dbFill"></div>
+  </div>
+</div>
+
+<!-- Stats -->
+<div class="stats-grid">
+  <div class="stat">
+    <div class="stat-val" id="statPass">0</div>
+    <div class="stat-key">✅ Pass</div>
+  </div>
+  <div class="stat">
+    <div class="stat-val" id="statFail">0</div>
+    <div class="stat-key">❌ Fail</div>
+  </div>
+  <div class="stat">
+    <div class="stat-val" id="statDb">—</div>
+    <div class="stat-key">Peak dB</div>
+  </div>
+</div>
+
+<!-- Button -->
+<button class="btn" id="mainBtn" onclick="toggleMic()">
+  <span class="btn-dot" id="btnDot"></span>
+  <span id="btnLabel">Start Listening</span>
+</button>
+
+<!-- History -->
+<div class="history-wrap">
+  <div class="history-label">Detection History (last 20)</div>
+  <div class="history-dots" id="historyDots"></div>
+</div>
+
+<script>
+  let audioCtx, analyser, source, stream, animFrame;
+  let isListening = false;
+  let config = { dbPassThreshold: -40 };
+  let passCount = 0, failCount = 0;
+  let peakDb = -Infinity;
+  let history = [];
+  let waveBuffer = new Float32Array(380);
+  let clickDetected = false;
+  let clickCooldown = false;
+  let lastClickData = null;
+
+  // Fetch config
+  fetch('/api/config').then(r => r.json()).then(c => { config = c; }).catch(() => {});
+
+  const canvas = document.getElementById('waveCanvas');
+  const ctx2d = canvas.getContext('2d');
+
+  function setLamp(state) {
+    // state: 'idle' | 'pass' | 'fail'
+    const lamp = document.getElementById('lamp');
+    const glow = document.getElementById('lampGlow');
+    const icon = document.getElementById('lampIcon');
+    const text = document.getElementById('lampText');
+    const label = document.getElementById('resultLabel');
+    const desc = document.getElementById('resultDesc');
+
+    lamp.className = 'lamp ' + state;
+    glow.className = 'lamp-glow ' + state;
+    label.className = 'result-label ' + state;
+
+    if (state === 'pass') {
+      icon.textContent = '🟢';
+      text.textContent = 'in-phase';
+      label.textContent = 'IN PHASE ✓';
+      desc.textContent = 'Speaker polarity is correct — waveform starts positive';
+    } else if (state === 'fail') {
+      icon.textContent = '🔴';
+      text.textContent = 'out-of-phase';
+      label.textContent = 'OUT OF PHASE ✗';
+      desc.textContent = 'Speaker polarity is reversed — check wiring or flip cables';
+    } else {
+      icon.textContent = '💡';
+      text.textContent = 'idle';
+      label.textContent = 'Waiting...';
+      desc.textContent = 'Start mic then fire click from HP 01';
+    }
+  }
+
+  function addHistory(type) {
+    history.push(type);
+    if (history.length > 20) history.shift();
+    const wrap = document.getElementById('historyDots');
+    wrap.innerHTML = '';
+    history.forEach(h => {
+      const d = document.createElement('div');
+      d.className = 'hdot ' + h;
+      wrap.appendChild(d);
+    });
+  }
+
+  function drawWave(data) {
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx2d.clearRect(0, 0, w, h);
+    ctx2d.fillStyle = '#1e1d1b';
+    ctx2d.roundRect(0, 0, w, h, 10);
+    ctx2d.fill();
+
+    // Center line
+    ctx2d.strokeStyle = '#2a2926';
+    ctx2d.lineWidth = 1;
+    ctx2d.beginPath();
+    ctx2d.moveTo(0, h / 2);
+    ctx2d.lineTo(w, h / 2);
+    ctx2d.stroke();
+
+    // Zero crossing
+    if (data && data.length > 0) {
+      ctx2d.strokeStyle = '#22c55e88';
+      ctx2d.lineWidth = 1.5;
+      ctx2d.beginPath();
+      const step = w / data.length;
+      for (let i = 0; i < data.length; i++) {
+        const x = i * step;
+        const y = h / 2 - data[i] * (h / 2) * 0.85;
+        if (i === 0) ctx2d.moveTo(x, y);
+        else ctx2d.lineTo(x, y);
+      }
+      ctx2d.stroke();
+
+      // Highlight first peak direction
+      if (data[0] > 0.01) {
+        ctx2d.fillStyle = '#22c55e33';
+        ctx2d.fillRect(0, 0, 20, h / 2);
+      } else if (data[0] < -0.01) {
+        ctx2d.fillStyle = '#ef444433';
+        ctx2d.fillRect(0, h / 2, 20, h / 2);
+      }
+    }
+  }
+
+  function analyzePhase(buffer) {
+    // Find the peak absolute value
+    let maxAbs = 0;
+    let maxIdx = 0;
+    for (let i = 0; i < buffer.length; i++) {
+      if (Math.abs(buffer[i]) > maxAbs) {
+        maxAbs = Math.abs(buffer[i]);
+        maxIdx = i;
+      }
+    }
+
+    // If signal too quiet, ignore
+    const rms = Math.sqrt(buffer.reduce((s, v) => s + v * v, 0) / buffer.length);
+    const db = rms > 0 ? 20 * Math.log10(rms) : -90;
+
+    if (db < (config.dbPassThreshold || -40)) return null;
+
+    // Check first significant peak direction
+    // In-phase: first peak is POSITIVE
+    const firstPeak = buffer[maxIdx];
+    const isInPhase = firstPeak > 0;
+
+    return { isInPhase, db, maxIdx, firstPeak, buffer: buffer.slice(0, 200) };
+  }
+
+  function loop() {
+    const bufLen = analyser.frequencyBinCount;
+    const timeData = new Float32Array(analyser.fftSize);
+    analyser.getFloatTimeDomainData(timeData);
+
+    // RMS for dB meter
+    let sumSq = 0;
+    for (let i = 0; i < timeData.length; i++) sumSq += timeData[i] * timeData[i];
+    const rms = Math.sqrt(sumSq / timeData.length);
+    const db = rms > 0 ? 20 * Math.log10(rms) : -90;
+    const clampedDb = Math.max(-90, Math.min(0, db));
+
+    document.getElementById('dbDisplay').textContent = clampedDb.toFixed(1) + ' dBFS';
+    const pct = ((clampedDb + 90) / 90) * 100;
+    const fill = document.getElementById('dbFill');
+    fill.style.width = pct + '%';
+    fill.style.background = clampedDb >= (config.dbPassThreshold || -40) ? '#22c55e' : '#3a3835';
+
+    if (clampedDb > peakDb) {
+      peakDb = clampedDb;
+      document.getElementById('statDb').textContent = peakDb.toFixed(1);
+    }
+
+    // Click detection: look for sudden amplitude spike
+    if (!clickCooldown && clampedDb > (config.dbPassThreshold || -40)) {
+      clickCooldown = true;
+      // Capture current frame for phase analysis
+      const result = analyzePhase(timeData);
+      if (result) {
+        document.getElementById('waveStatus').textContent = result.isInPhase ? '↑ positive peak' : '↓ negative peak';
+        drawWave(result.buffer);
+
+        if (result.isInPhase) {
+          passCount++;
+          document.getElementById('statPass').textContent = passCount;
+          setLamp('pass');
+          addHistory('pass');
+        } else {
+          failCount++;
+          document.getElementById('statFail').textContent = failCount;
+          setLamp('fail');
+          addHistory('fail');
+        }
+
+        // Log to server
+        fetch('/api/result', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ phase: result.isInPhase ? 'in-phase' : 'out-of-phase', db: result.db, timestamp: Date.now() })
+        }).catch(() => {});
+      }
+
+      // Cooldown 600ms to avoid double-trigger
+      setTimeout(() => { clickCooldown = false; }, 600);
+    }
+
+    // Idle waveform (live scroll)
+    if (!clickDetected) {
+      drawWave(Array.from(timeData).slice(0, 200));
+    }
+
+    animFrame = requestAnimationFrame(loop);
+  }
+
+  async function toggleMic() {
+    const btn = document.getElementById('mainBtn');
+    const label = document.getElementById('btnLabel');
+
+    if (isListening) {
+      cancelAnimationFrame(animFrame);
+      if (source) source.disconnect();
+      if (stream) stream.getTracks().forEach(t => t.stop());
+      if (audioCtx) audioCtx.close();
+      isListening = false;
+      btn.classList.remove('listening');
+      label.textContent = 'Start Listening';
+      setLamp('idle');
+      peakDb = -Infinity;
+      document.getElementById('dbDisplay').textContent = '— dBFS';
+      document.getElementById('dbFill').style.width = '0%';
+      document.getElementById('waveStatus').textContent = '—';
+      ctx2d.clearRect(0, 0, canvas.width, canvas.height);
+      ctx2d.fillStyle = '#1e1d1b';
+      ctx2d.roundRect(0, 0, canvas.width, canvas.height, 10);
+      ctx2d.fill();
+    } else {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }, video: false });
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 2048;
+        analyser.smoothingTimeConstant = 0;
+        source = audioCtx.createMediaStreamSource(stream);
+        source.connect(analyser);
+        isListening = true;
+        btn.classList.add('listening');
+        label.textContent = 'Stop Listening';
+        loop();
+      } catch (e) {
+        alert('Microphone access denied.\n' + e.message);
+      }
+    }
+  }
+
+  // Initial canvas
+  ctx2d.fillStyle = '#1e1d1b';
+  ctx2d.roundRect(0, 0, canvas.width, canvas.height, 10);
+  ctx2d.fill();
+</script>
+</body>
+</html>

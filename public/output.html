@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PhaseCheck — Output</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0c0c0b;
+    --surface: #151513;
+    --border: #252520;
+    --text: #f0ede8;
+    --muted: #6b6860;
+    --faint: #1e1d1b;
+    --amber: #f59e0b;
+    --amber-dim: #92400e22;
+  }
+  body {
+    font-family: 'Syne', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 20px;
+    user-select: none;
+  }
+  .back {
+    position: fixed;
+    top: 20px; left: 20px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    text-decoration: none;
+    letter-spacing: 0.1em;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .back:hover { color: var(--text); }
+  .tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--amber);
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .tag-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--amber);
+    box-shadow: 0 0 8px var(--amber);
+    animation: glow 2s ease-in-out infinite;
+  }
+  @keyframes glow {
+    0%,100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+  h1 {
+    font-size: 48px;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    margin-bottom: 8px;
+    text-align: center;
+  }
+  .sub {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 48px;
+    text-align: center;
+    font-weight: 300;
+  }
+
+  /* Big play button */
+  .play-btn {
+    width: 160px;
+    height: 160px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    position: relative;
+    transition: transform 0.1s;
+    margin-bottom: 32px;
+  }
+  .play-btn:active { transform: scale(0.93); }
+  .play-btn .ring {
+    position: absolute;
+    inset: -12px;
+    border-radius: 50%;
+    border: 1px solid var(--amber);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .play-btn.firing .ring {
+    opacity: 1;
+    animation: ring-pulse 0.4s ease-out forwards;
+  }
+  @keyframes ring-pulse {
+    0% { transform: scale(1); opacity: 0.8; }
+    100% { transform: scale(1.3); opacity: 0; }
+  }
+  .play-icon {
+    font-size: 48px;
+    line-height: 1;
+  }
+
+  /* Mode toggle */
+  .mode-wrap {
+    display: flex;
+    gap: 0;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 32px;
+  }
+  .mode-btn {
+    padding: 10px 20px;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.05em;
+  }
+  .mode-btn.active {
+    background: var(--faint);
+    color: var(--text);
+  }
+
+  /* Interval control */
+  .ctrl-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px 24px;
+    width: 100%;
+    max-width: 340px;
+    margin-bottom: 20px;
+  }
+  .ctrl-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .ctrl-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+  }
+  .ctrl-val {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    color: var(--amber);
+  }
+  input[type="range"] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 4px;
+    background: var(--border);
+    border-radius: 99px;
+    outline: none;
+    cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    background: var(--amber);
+    box-shadow: 0 0 8px var(--amber);
+    cursor: pointer;
+  }
+
+  /* Volume selector */
+  .vol-row {
+    display: flex;
+    gap: 8px;
+    width: 100%;
+    max-width: 340px;
+    margin-bottom: 20px;
+  }
+  .vol-btn {
+    flex: 1;
+    padding: 10px 0;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.05em;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .vol-btn.active {
+    border-color: var(--amber);
+    color: var(--amber);
+    background: var(--amber-dim);
+  }
+
+  /* Status */
+  .status {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    height: 20px;
+  }
+
+  /* Counter */
+  .counter {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 12px;
+    letter-spacing: 0.05em;
+  }
+  .counter span { color: var(--amber); }
+</style>
+</head>
+<body>
+
+<a href="/" class="back">← back</a>
+
+<div class="tag"><div class="tag-dot"></div>HP 01 — Output</div>
+<h1>Play Signal</h1>
+<p class="sub">Point this phone's speaker toward HP 02</p>
+
+<!-- Big button -->
+<div class="play-btn" id="playBtn" onclick="manualClick()">
+  <div class="ring" id="ring"></div>
+  <div class="play-icon">🔊</div>
+</div>
+
+<!-- Mode -->
+<div class="mode-wrap">
+  <button class="mode-btn active" id="modeManual" onclick="setMode('manual')">Manual</button>
+  <button class="mode-btn" id="modeAuto" onclick="setMode('auto')">Auto Loop</button>
+</div>
+
+<!-- Interval (only in auto) -->
+<div class="ctrl-box" id="intervalBox" style="display:none">
+  <div class="ctrl-row">
+    <span class="ctrl-label">Interval</span>
+    <span class="ctrl-val" id="intervalVal">2.0s</span>
+  </div>
+  <input type="range" id="intervalSlider" min="0.5" max="5" step="0.5" value="2" oninput="updateInterval()">
+</div>
+
+<!-- Volume -->
+<div class="vol-row">
+  <button class="vol-btn active" onclick="setVol(this,0.4)">Low</button>
+  <button class="vol-btn" onclick="setVol(this,0.7)">Mid</button>
+  <button class="vol-btn" onclick="setVol(this,1.0)">Max</button>
+</div>
+
+<div class="status" id="status">Tap to fire click</div>
+<div class="counter" id="counter" style="display:none">Fired: <span id="fireCount">0</span> times</div>
+
+<script>
+  let audioCtx = null;
+  let mode = 'manual';
+  let intervalMs = 2000;
+  let volume = 0.4;
+  let autoTimer = null;
+  let fireCount = 0;
+  let config = { clickFrequency: 1000 };
+
+  // Fetch server config
+  fetch('/api/config').then(r => r.json()).then(c => {
+    config = c;
+    intervalMs = c.clickInterval || 2000;
+    document.getElementById('intervalSlider').value = intervalMs / 1000;
+    document.getElementById('intervalVal').textContent = (intervalMs/1000).toFixed(1) + 's';
+  }).catch(() => {});
+
+  function getAudioCtx() {
+    if (!audioCtx || audioCtx.state === 'closed') {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+
+  function fireClick() {
+    const ctx = getAudioCtx();
+    const now = ctx.currentTime;
+
+    // Positive-phase click: sharp impulse starting POSITIVE
+    // Using a short sine burst with positive initial phase
+    const duration = 0.05; // 50ms
+    const bufLen = Math.floor(ctx.sampleRate * duration);
+    const buffer = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+
+    for (let i = 0; i < bufLen; i++) {
+      const t = i / ctx.sampleRate;
+      const freq = config.clickFrequency || 1000;
+      // Positive start: cos starts at +1
+      const envelope = Math.exp(-t * 80); // fast decay
+      data[i] = Math.cos(2 * Math.PI * freq * t) * envelope;
+    }
+
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+
+    const gain = ctx.createGain();
+    gain.gain.value = volume;
+
+    src.connect(gain);
+    gain.connect(ctx.destination);
+    src.start(now);
+
+    // Visual feedback
+    fireCount++;
+    document.getElementById('fireCount').textContent = fireCount;
+    document.getElementById('counter').style.display = 'block';
+
+    const btn = document.getElementById('playBtn');
+    const ring = document.getElementById('ring');
+    btn.classList.remove('firing');
+    void btn.offsetWidth;
+    btn.classList.add('firing');
+    ring.classList.remove('firing');
+    void ring.offsetWidth;
+    ring.classList.add('firing');
+
+    document.getElementById('status').textContent = `Click fired — ${new Date().toLocaleTimeString()}`;
+  }
+
+  function manualClick() {
+    if (mode !== 'manual') return;
+    fireClick();
+  }
+
+  function setMode(m) {
+    mode = m;
+    document.getElementById('modeManual').classList.toggle('active', m === 'manual');
+    document.getElementById('modeAuto').classList.toggle('active', m === 'auto');
+    document.getElementById('intervalBox').style.display = m === 'auto' ? 'block' : 'none';
+    document.getElementById('playBtn').style.opacity = m === 'auto' ? '0.5' : '1';
+
+    if (m === 'auto') {
+      document.getElementById('status').textContent = 'Auto firing...';
+      fireClick();
+      autoTimer = setInterval(fireClick, intervalMs);
+    } else {
+      clearInterval(autoTimer);
+      document.getElementById('status').textContent = 'Tap to fire click';
+    }
+  }
+
+  function updateInterval() {
+    const val = parseFloat(document.getElementById('intervalSlider').value);
+    intervalMs = val * 1000;
+    document.getElementById('intervalVal').textContent = val.toFixed(1) + 's';
+    if (mode === 'auto') {
+      clearInterval(autoTimer);
+      autoTimer = setInterval(fireClick, intervalMs);
+    }
+  }
+
+  function setVol(el, v) {
+    volume = v;
+    document.querySelectorAll('.vol-btn').forEach(b => b.classList.remove('active'));
+    el.classList.add('active');
+  }
+</script>
+</body>
+</html>

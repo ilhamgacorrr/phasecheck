@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PhaseCheck</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0c0c0b;
+    --surface: #151513;
+    --border: #252520;
+    --text: #f0ede8;
+    --muted: #6b6860;
+    --faint: #2a2926;
+    --green: #22c55e;
+    --red: #ef4444;
+    --amber: #f59e0b;
+  }
+  body {
+    font-family: 'Syne', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 20px;
+  }
+  .badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    padding: 5px 12px;
+    border-radius: 99px;
+    margin-bottom: 28px;
+  }
+  h1 {
+    font-size: clamp(48px, 10vw, 80px);
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1;
+    margin-bottom: 16px;
+    text-align: center;
+  }
+  h1 em {
+    font-style: normal;
+    color: var(--muted);
+    font-weight: 400;
+  }
+  p {
+    font-size: 15px;
+    color: var(--muted);
+    text-align: center;
+    max-width: 340px;
+    line-height: 1.6;
+    margin-bottom: 48px;
+    font-family: 'DM Mono', monospace;
+    font-weight: 300;
+  }
+  .cards {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    width: 100%;
+    max-width: 480px;
+  }
+  a.card {
+    display: flex;
+    flex-direction: column;
+    padding: 28px 24px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    text-decoration: none;
+    color: var(--text);
+    transition: border-color 0.2s, transform 0.15s;
+    position: relative;
+    overflow: hidden;
+  }
+  a.card:hover { border-color: var(--muted); transform: translateY(-2px); }
+  .card-icon {
+    font-size: 28px;
+    margin-bottom: 16px;
+  }
+  .card-num {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.15em;
+    margin-bottom: 8px;
+  }
+  .card-title {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin-bottom: 6px;
+  }
+  .card-desc {
+    font-size: 12px;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-weight: 300;
+    line-height: 1.5;
+  }
+  .card.output { border-color: #2a2520; }
+  .card.output:hover { border-color: var(--amber); }
+  .card.checker:hover { border-color: var(--green); }
+  .dot-out {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--amber);
+    position: absolute; top: 20px; right: 20px;
+    box-shadow: 0 0 8px var(--amber);
+  }
+  .dot-chk {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--green);
+    position: absolute; top: 20px; right: 20px;
+    box-shadow: 0 0 8px var(--green);
+  }
+  footer {
+    margin-top: 40px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--faint);
+    letter-spacing: 0.08em;
+  }
+</style>
+</head>
+<body>
+  <div class="badge">Speaker Phase Checker</div>
+  <h1>Phase<em>Check</em></h1>
+  <p>Two phones. One click. Instantly know if your speaker is wired in-phase or out-of-phase.</p>
+  <div class="cards">
+    <a href="/output" class="card output">
+      <div class="dot-out"></div>
+      <div class="card-icon">📱</div>
+      <div class="card-num">HP 01</div>
+      <div class="card-title">Output</div>
+      <div class="card-desc">Play click signal through speaker</div>
+    </a>
+    <a href="/checker" class="card checker">
+      <div class="dot-chk"></div>
+      <div class="card-icon">🎙️</div>
+      <div class="card-num">HP 02</div>
+      <div class="card-title">Checker</div>
+      <div class="card-desc">Detect phase via microphone</div>
+    </a>
+  </div>
+  <footer>point both phones at each other · keep volume high</footer>
+</body>
+</html>
